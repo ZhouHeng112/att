@@ -10,7 +10,7 @@
 用户浏览器
     ↓
 Cloudflare 边缘（公网域名 DNS）
-    ↓
+    ↓                           从v                                             
 cloudflared（跑在你 Mac 上的进程，与 Cloudflare 保持长连接）
     ↓
 本机 localhost:5000  ←  Flask (app.py)
