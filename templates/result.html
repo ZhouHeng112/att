@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}转录结果{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-bgLight py-8 px-4">
+  <div class="max-w-[1800px] mx-auto">
+    <!-- 成功提示 -->
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-20 h-20 bg-green-100 rounded-full mb-4">
+        <i class="fa-solid fa-check-circle text-5xl text-green-600"></i>
+      </div>
+      <h1 class="text-4xl font-bold text-gray-800 mb-2">恭喜你转录成功！</h1>
+      <p class="text-lg text-gray-500">您的视频已成功转录为文本</p>
+    </div>
+
+    <!-- 主要内容区域：左右两栏 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[calc(100vh-250px)]">
+      <!-- 左侧：转录结果 -->
+      <div class="bg-white rounded-2xl shadow-lg border border-gray-100 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-200 bg-gray-50">
+          <div class="flex items-center justify-between">
+            <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+              <i class="fa-solid fa-file-text text-brand"></i>
+              转录结果
+            </h2>
+            {% if original_filename %}
+              <span class="text-sm text-gray-500">源文件：{{ original_filename }}</span>
+            {% endif %}
+          </div>
+          <p class="text-sm text-gray-500 mt-2">检测语言：{{ result.detected_language or result["detected_language"] }}</p>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6">
+          <!-- 完整文本 -->
+          <div class="mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-3">完整文本</h3>
+            <div id="full-text-container" class="bg-gray-50 border border-gray-200 rounded-lg p-4 text-gray-700 whitespace-pre-wrap leading-relaxed">
+              <span id="full-text-content">{{ result.full_text or result["full_text"] }}</span>
+            </div>
+          </div>
+
+          <!-- 分段详情 -->
+          <div>
+            <h3 class="text-lg font-semibold text-gray-800 mb-3">分段详情（含时间戳）</h3>
+            <div id="segments-container" class="space-y-2">
+              {% for seg in result.segments or result["segments"] %}
+                <div class="segment-item bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 hover:bg-gray-100 transition" 
+                     data-start="{{ seg.start or seg['start'] }}" 
+                     data-end="{{ seg.end or seg['end'] }}"
+                     data-text="{{ (seg.text or seg['text'])|replace('"', '&quot;') }}">
+                  <div class="text-sm text-gray-500 mb-1">[{{ '%.2f'|format(seg.start or seg['start']) }}s - {{ '%.2f'|format(seg.end or seg['end']) }}s]</div>
+                  <div class="text-gray-800">{{ seg.text or seg['text'] }}</div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：原始视频 -->
+      {% if video_url %}
+      <div class="bg-white rounded-2xl shadow-lg border border-gray-100 flex flex-col overflow-hidden">
+        <div class="p-6 border-b border-gray-200 bg-gray-50">
+          <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+            <i class="fa-solid fa-video text-brand"></i>
+            原始视频
+          </h2>
+        </div>
+        
+        <div class="flex-1 flex items-center justify-center p-6 bg-gray-900">
+          <div id="video-container" class="w-full h-full relative">
+            <!-- 视频预览/播放按钮 -->
+            <div id="video-placeholder" class="w-full h-full flex items-center justify-center cursor-pointer hover:opacity-90 transition">
+              <div class="text-center text-white">
+                <i class="fa-solid fa-play-circle text-8xl mb-6 opacity-80 hover:opacity-100 transition"></i>
+                <p class="text-2xl font-semibold">点击播放视频</p>
+              </div>
+            </div>
+            
+            <!-- 视频播放器（初始隐藏） -->
+            <video id="video-player" class="w-full h-full rounded-lg hidden" controls>
+              <source src="{{ video_url }}" type="video/mp4">
+              <source src="{{ video_url }}" type="video/quicktime">
+              <source src="{{ video_url }}" type="video/x-msvideo">
+              <source src="{{ video_url }}" type="video/x-matroska">
+              您的浏览器不支持视频播放。
+            </video>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="bg-white rounded-2xl shadow-lg border border-gray-100 flex items-center justify-center">
+        <div class="text-center text-gray-400">
+          <i class="fa-solid fa-video-slash text-6xl mb-4"></i>
+          <p class="text-lg">未上传视频文件</p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- 返回按钮 -->
+    <div class="text-center mt-8">
+      <a href="{{ url_for('transcribe_view') }}" class="inline-flex items-center gap-2 bg-brand text-white px-8 py-3 rounded-xl hover:bg-red-700 transition">
+        <i class="fa-solid fa-arrow-left"></i>
+        返回继续转录
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // 视频播放功能
+    const placeholder = document.getElementById('video-placeholder');
+    const player = document.getElementById('video-player');
+    
+    // 存储分段数据
+    const segments = [];
+    const segmentItems = document.querySelectorAll('.segment-item');
+    segmentItems.forEach((item, index) => {
+      segments.push({
+        start: parseFloat(item.dataset.start),
+        end: parseFloat(item.dataset.end),
+        text: item.dataset.text,
+        index: index
+      });
+    });
+    
+    // 当前高亮的分段索引
+    let currentHighlightIndex = -1;
+    
+    // 高亮文本函数
+    function highlightText(segmentIndex) {
+      if (segmentIndex === currentHighlightIndex) return;
+      
+      // 清除之前的高亮
+      if (currentHighlightIndex >= 0) {
+        const prevItem = segmentItems[currentHighlightIndex];
+        if (prevItem) {
+          prevItem.classList.remove('bg-yellow-200', 'border-yellow-400', 'ring-2', 'ring-yellow-300');
+          prevItem.classList.add('bg-gray-50', 'border-gray-200');
+        }
+      }
+      
+      // 添加新的高亮（仅在分段详情中高亮和滚动，不在完整文本中跳动）
+      if (segmentIndex >= 0 && segmentIndex < segmentItems.length) {
+        currentHighlightIndex = segmentIndex;
+        const currentItem = segmentItems[segmentIndex];
+        if (currentItem) {
+          currentItem.classList.remove('bg-gray-50', 'border-gray-200');
+          currentItem.classList.add('bg-yellow-200', 'border-yellow-400', 'ring-2', 'ring-yellow-300');
+          
+          // 滚动到当前分段
+          currentItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    }
+    
+    if (placeholder && player) {
+      placeholder.addEventListener('click', function() {
+        placeholder.classList.add('hidden');
+        player.classList.remove('hidden');
+        player.play();
+      });
+      
+      // 节流函数：限制函数执行频率
+      let lastUpdateTime = 0;
+      const throttleDelay = 200; // 每200ms最多执行一次
+      
+      // 监听视频播放时间（使用节流优化性能）
+      player.addEventListener('timeupdate', function() {
+        const now = Date.now();
+        if (now - lastUpdateTime < throttleDelay) {
+          return; // 跳过本次更新
+        }
+        lastUpdateTime = now;
+        
+        const currentTime = player.currentTime;
+        
+        // 查找当前时间对应的分段（优化：从当前高亮索引开始查找）
+        let foundIndex = -1;
+        const startIndex = Math.max(0, currentHighlightIndex - 1);
+        
+        for (let i = startIndex; i < segments.length; i++) {
+          if (currentTime >= segments[i].start && currentTime <= segments[i].end) {
+            foundIndex = i;
+            break;
+          }
+        }
+        
+        // 如果没找到，向前查找
+        if (foundIndex === -1 && startIndex > 0) {
+          for (let i = startIndex - 1; i >= 0; i--) {
+            if (currentTime >= segments[i].start && currentTime <= segments[i].end) {
+              foundIndex = i;
+              break;
+            }
+          }
+        }
+        
+        // 如果找到对应的分段，高亮它
+        if (foundIndex >= 0) {
+          highlightText(foundIndex);
+        } else if (currentHighlightIndex >= 0) {
+          // 如果不在任何分段内，清除高亮
+          const prevItem = segmentItems[currentHighlightIndex];
+          if (prevItem) {
+            prevItem.classList.remove('bg-yellow-200', 'border-yellow-400', 'ring-2', 'ring-yellow-300');
+            prevItem.classList.add('bg-gray-50', 'border-gray-200');
+          }
+          currentHighlightIndex = -1;
+        }
+      });
+      
+      // 视频暂停时保持高亮
+      player.addEventListener('pause', function() {
+        // 保持当前高亮
+      });
+      
+      // 视频结束时清除高亮
+      player.addEventListener('ended', function() {
+        if (currentHighlightIndex >= 0) {
+          const prevItem = segmentItems[currentHighlightIndex];
+          if (prevItem) {
+            prevItem.classList.remove('bg-yellow-200', 'border-yellow-400', 'ring-2', 'ring-yellow-300');
+            prevItem.classList.add('bg-gray-50', 'border-gray-200');
+          }
+          currentHighlightIndex = -1;
+        }
+      });
+    }
+    
+    // 点击分段时跳转到对应视频时间
+    segmentItems.forEach((item, index) => {
+      item.addEventListener('click', function() {
+        if (player && !player.paused) {
+          const startTime = parseFloat(item.dataset.start);
+          player.currentTime = startTime;
+          highlightText(index);
+        }
+      });
+      
+      // 添加鼠标悬停效果
+      item.style.cursor = 'pointer';
+    });
+  });
+</script>
+{% endblock %}

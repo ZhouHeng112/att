@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ tool_title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10 pb-36">
+  <!-- 返回与标题 -->
+  <div class="flex items-center gap-3 mb-2">
+    <a href="{{ url_for('index') }}" class="text-gray-500 hover:text-gray-700 flex items-center gap-1">
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>返回首页</span>
+    </a>
+  </div>
+  <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ tool_title }}</h1>
+  <p class="text-gray-500 mb-8">{{ tool_desc }}</p>
+
+  <!-- 使用说明与示例 -->
+  <div class="bg-sky-50 border border-sky-100 rounded-xl p-5 mb-8">
+    <h2 class="text-sm font-semibold text-sky-800 mb-2 flex items-center gap-2">
+      <i class="fa-solid fa-circle-info"></i>
+      使用说明
+    </h2>
+    <p class="text-sm text-sky-700 mb-3">输入<strong>办理事项名称</strong>，系统将基于大模型提供该事项的<strong>办理流程</strong>（步骤、时限、方式等）及<strong>关键节点</strong>（易遗漏、易退回的注意点），便于一次性办成。</p>
+    <div class="flex flex-wrap gap-2">
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-sky-200 text-sky-700">营业执照变更</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-sky-200 text-sky-700">经营许可证申请</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-sky-200 text-sky-700">项目备案</span>
+    </div>
+  </div>
+
+  <!-- 查询表单 -->
+  <form method="post" id="process-guide-form" class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 mb-8">
+    <label class="block text-sm font-medium text-gray-700 mb-2">办理事项名称</label>
+    <input
+      type="text"
+      name="content"
+      value="{{ content or '' }}"
+      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
+      placeholder="{{ input_placeholder }}"
+    />
+    <div class="mt-4 flex items-center gap-4">
+      <button type="submit" id="process-guide-submit-btn" class="bg-brand text-white font-bold py-3 px-8 rounded-xl hover:bg-red-700 transition flex items-center gap-2">
+        <i class="fa-solid fa-route"></i>
+        <span>查询流程</span>
+      </button>
+      <span id="process-guide-loading" class="hidden text-gray-500 text-sm">
+        <i class="fa-solid fa-spinner fa-spin mr-1"></i>正在生成流程指引…
+      </span>
+    </div>
+  </form>
+
+  <!-- 流程指引结果 -->
+  {% if submitted and guide_result %}
+  <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+      <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+        <i class="fa-solid fa-diagram-project text-brand"></i>
+        办理流程指引
+      </h2>
+    </div>
+    <div class="p-6">
+      <p class="text-gray-700 mb-6 leading-relaxed">{{ guide_result.summary }}</p>
+
+      {% if guide_result.steps %}
+      <h3 class="text-sm font-semibold text-gray-600 mb-3 flex items-center gap-2">
+        <i class="fa-solid fa-list-ol"></i>
+        办理步骤（共 {{ guide_result.steps|length }} 步）
+      </h3>
+      <ul class="space-y-4">
+        {% for step in guide_result.steps %}
+        <li class="flex items-start gap-4 border border-gray-200 rounded-xl p-4 hover:border-sky-200 transition">
+          <span class="flex-shrink-0 w-10 h-10 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-sm">{{ step.step_no }}</span>
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold text-gray-800 mb-1">{{ step.name }}</p>
+            <p class="text-sm text-gray-600 leading-relaxed">{{ step.description }}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if guide_result.key_nodes %}
+      <div class="mt-6 pt-4 border-t border-gray-100">
+        <h3 class="text-sm font-semibold text-gray-600 mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-thumbtack"></i>
+          关键节点
+        </h3>
+        <div class="flex flex-wrap gap-2">
+          {% for node in guide_result.key_nodes %}
+          <span class="inline-flex items-center px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 text-sm border border-amber-200">
+            <i class="fa-solid fa-circle-exclamation mr-2 text-amber-500"></i>
+            {{ node }}
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  document.getElementById('process-guide-form')?.addEventListener('submit', function() {
+    var btn = document.getElementById('process-guide-submit-btn');
+    var loading = document.getElementById('process-guide-loading');
+    if (btn) btn.disabled = true;
+    if (loading) loading.classList.remove('hidden');
+  });
+</script>
+{% endblock %}

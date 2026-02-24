@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+  <div class="text-center pt-16 pb-10 px-4">
+    <h1 class="text-3xl md:text-5xl font-bold text-gray-800 mb-4">{{ page_title }}</h1>
+    <p class="text-lg text-gray-500 max-w-3xl mx-auto font-light">{{ page_subtitle }}</p>
+  </div>
+
+  <main class="max-w-[1800px] mx-auto px-6 pb-32">
+    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-5">
+      {% for t in tools_list %}
+      <a href="{{ url_for('transcribe_view') if t.tool_key == 'transcribe' else url_for('tool_view', tool_key=t.tool_key) }}"
+         {% if t.tool_key == 'transcribe' %}id="transcribe-card"{% endif %}
+         data-tool-key="{{ t.tool_key }}"
+         class="group bg-white p-6 rounded-xl border border-transparent hover:border-gray-200 hover:shadow-xl transition-all duration-300 flex flex-col items-start cursor-pointer relative z-10"
+         style="{% if t.tool_key == 'transcribe' %}pointer-events: auto;{% endif %}">
+        <div class="text-4xl mb-4 group-hover:scale-110 transition-transform
+          {% if t.tool_key == 'transcribe' %}text-red-500
+          {% elif t.tool_key == 'policy-search' %}text-blue-500
+          {% elif t.tool_key == 'clause-locate' %}text-green-500
+          {% elif t.tool_key == 'caliber-verify' %}text-purple-500
+          {% elif t.tool_key == 'source-annotate' %}text-orange-500
+          {% elif t.tool_key == 'version-compare' %}text-cyan-500
+          {% elif t.tool_key == 'material-structure' %}text-indigo-500
+          {% elif t.tool_key == 'content-summary' %}text-pink-500
+          {% elif t.tool_key == 'compliance-risk' %}text-red-500
+          {% elif t.tool_key == 'material-merge' %}text-teal-500
+          {% elif t.tool_key == 'process-guide' %}text-amber-500
+          {% elif t.tool_key == 'bottleneck-alert' %}text-rose-500
+          {% elif t.tool_key == 'material-verify' %}text-emerald-500
+          {% elif t.tool_key == 'progress-summary' %}text-slate-600
+          {% elif t.tool_key == 'cross-system-query' %}text-blue-600
+          {% elif t.tool_key == 'indicator-caliber' %}text-violet-500
+          {% elif t.tool_key == 'info-summary' %}text-sky-500
+          {% else %}text-gray-600{% endif %}">
+          <i class="fa-solid {% if t.tool_key == 'transcribe' %}fa-microphone-lines
+            {% elif t.tool_key == 'policy-search' %}fa-magnifying-glass
+            {% elif t.tool_key == 'clause-locate' %}fa-bullseye
+            {% elif t.tool_key == 'caliber-verify' %}fa-scale-balanced
+            {% elif t.tool_key == 'source-annotate' %}fa-certificate
+            {% elif t.tool_key == 'version-compare' %}fa-code-compare
+            {% elif t.tool_key == 'material-structure' %}fa-sitemap
+            {% elif t.tool_key == 'content-summary' %}fa-list-check
+            {% elif t.tool_key == 'compliance-risk' %}fa-triangle-exclamation
+            {% elif t.tool_key == 'material-merge' %}fa-object-group
+            {% elif t.tool_key == 'process-guide' %}fa-route
+            {% elif t.tool_key == 'bottleneck-alert' %}fa-circle-exclamation
+            {% elif t.tool_key == 'material-verify' %}fa-clipboard-check
+            {% elif t.tool_key == 'progress-summary' %}fa-chart-pie
+            {% elif t.tool_key == 'cross-system-query' %}fa-database
+            {% elif t.tool_key == 'indicator-caliber' %}fa-calculator
+            {% elif t.tool_key == 'info-summary' %}fa-file-lines
+            {% else %}fa-clock-rotate-left{% endif %}"></i>
+        </div>
+        <h3 class="text-lg font-bold {{ 'text-gray-800' if t.tool_key == 'transcribe' else 'text-gray-600' }} mb-2">{{ t.name }}</h3>
+        <p class="text-gray-500 text-xs">{{ t.desc }}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </main>
+
+  <script>
+    (function() {
+      var params = new URLSearchParams(window.location.search);
+      var tool = params.get('tool');
+      if (tool) {
+        var card = document.querySelector('[data-tool-key="' + tool + '"]');
+        if (card) {
+          card.classList.add('ring-4', 'ring-brand', 'shadow-2xl');
+          card.style.border = '3px solid #e53935';
+          card.style.backgroundColor = '#fef2f2';
+          card.style.transform = 'scale(1.02)';
+          card.style.transition = 'all 0.3s ease';
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    })();
+  </script>
+{% endblock %}
+
+
+

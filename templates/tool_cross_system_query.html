@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ tool_title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10 pb-36">
+  <!-- 返回与标题 -->
+  <div class="flex items-center gap-3 mb-2">
+    <a href="{{ url_for('index') }}" class="text-gray-500 hover:text-gray-700 flex items-center gap-1">
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>返回首页</span>
+    </a>
+  </div>
+  <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ tool_title }}</h1>
+  <p class="text-gray-500 mb-8">{{ tool_desc }}</p>
+
+  <!-- 使用说明与示例 -->
+  <div class="bg-purple-50 border border-purple-100 rounded-xl p-5 mb-8">
+    <h2 class="text-sm font-semibold text-purple-800 mb-2 flex items-center gap-2">
+      <i class="fa-solid fa-circle-info"></i>
+      使用说明
+    </h2>
+    <p class="text-sm text-purple-700 mb-3">输入<strong>查询条件或关键词</strong>，系统将基于大模型模拟在<strong>多业务系统</strong>（如审批、档案、监管等）中统一检索，并汇总各系统匹配到的记录。实际生产需对接各业务系统 API。</p>
+    <div class="flex flex-wrap gap-2">
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-purple-200 text-purple-700">企业名称 统一社会信用代码</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-purple-200 text-purple-700">事项编号</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-purple-200 text-purple-700">项目名称</span>
+    </div>
+  </div>
+
+  <!-- 查询表单 -->
+  <form method="post" id="cross-system-query-form" class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 mb-8">
+    <label class="block text-sm font-medium text-gray-700 mb-2">查询条件或关键词</label>
+    <input
+      type="text"
+      name="content"
+      value="{{ content or '' }}"
+      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
+      placeholder="{{ input_placeholder }}"
+    />
+    <div class="mt-4 flex items-center gap-4">
+      <button type="submit" id="cross-system-query-submit-btn" class="bg-brand text-white font-bold py-3 px-8 rounded-xl hover:bg-red-700 transition flex items-center gap-2">
+        <i class="fa-solid fa-database"></i>
+        <span>统一查询</span>
+      </button>
+      <span id="cross-system-query-loading" class="hidden text-gray-500 text-sm">
+        <i class="fa-solid fa-spinner fa-spin mr-1"></i>正在跨系统检索…
+      </span>
+    </div>
+  </form>
+
+  <!-- 查询结果 -->
+  {% if submitted and query_result %}
+  <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+      <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+        <i class="fa-solid fa-server text-brand"></i>
+        跨系统查询结果
+      </h2>
+    </div>
+    <div class="p-6">
+      <p class="text-gray-700 mb-6 leading-relaxed">{{ query_result.summary }}</p>
+
+      {% if query_result.results %}
+      <div class="space-y-6">
+        {% for group in query_result.results %}
+        <div class="border border-gray-200 rounded-xl overflow-hidden">
+          <div class="px-4 py-3 bg-purple-50 border-b border-purple-100 flex items-center justify-between">
+            <span class="font-semibold text-purple-800">{{ group.system }}</span>
+            <span class="text-sm text-purple-600">共 {{ group.count }} 条</span>
+          </div>
+          <div class="p-4">
+            {% if group.records %}
+            <ul class="space-y-3">
+              {% for rec in group.records %}
+              <li class="flex items-start gap-3 border-b border-gray-100 pb-3 last:border-0 last:pb-0">
+                <span class="flex-shrink-0 w-6 h-6 rounded bg-purple-100 text-purple-700 flex items-center justify-center text-xs font-bold">{{ loop.index }}</span>
+                <div class="flex-1 min-w-0">
+                  <p class="font-medium text-gray-800">{{ rec.title }}</p>
+                  {% if rec.summary %}
+                  <p class="text-sm text-gray-600 mt-1">{{ rec.summary }}</p>
+                  {% endif %}
+                </div>
+              </li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-sm text-gray-500">该系统中暂无匹配记录。</p>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="text-xs text-gray-500 mt-4 pt-4 border-t border-gray-100">以上为模拟结果，实际需对接各业务系统 API。</p>
+      {% else %}
+      <div class="text-center py-10 text-gray-500 bg-gray-50 rounded-xl">
+        <i class="fa-solid fa-database text-4xl mb-3 opacity-50"></i>
+        <p>未检索到相关记录，请调整查询条件后重试。实际需对接各业务系统。</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  document.getElementById('cross-system-query-form')?.addEventListener('submit', function() {
+    var btn = document.getElementById('cross-system-query-submit-btn');
+    var loading = document.getElementById('cross-system-query-loading');
+    if (btn) btn.disabled = true;
+    if (loading) loading.classList.remove('hidden');
+  });
+</script>
+{% endblock %}

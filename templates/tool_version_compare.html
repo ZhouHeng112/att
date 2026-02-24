@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}{{ tool_title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10 pb-36">
+  <!-- 返回与标题 -->
+  <div class="flex items-center gap-3 mb-2">
+    <a href="{{ url_for('index') }}" class="text-gray-500 hover:text-gray-700 flex items-center gap-1">
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>返回首页</span>
+    </a>
+  </div>
+  <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ tool_title }}</h1>
+  <p class="text-gray-500 mb-8">{{ tool_desc }}</p>
+
+  <!-- 使用说明与示例 -->
+  <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-8">
+    <h2 class="text-sm font-semibold text-slate-800 mb-2 flex items-center gap-2">
+      <i class="fa-solid fa-circle-info"></i>
+      使用说明
+    </h2>
+    <p class="text-sm text-slate-700 mb-3">输入<strong>政策名称</strong>或<strong>文号</strong>，系统将基于大模型展示该政策在不同时期的版本及施行日期、文号，并列出版本之间的主要变化（条款新增、删除、修改等）。</p>
+    <div class="flex flex-wrap gap-2">
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700">高新技术企业认定管理办法（2023年修订）</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700">XX市促进产业发展若干规定</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700">国发〔2020〕XX号</span>
+    </div>
+  </div>
+
+  <!-- 对比表单 -->
+  <form method="post" id="version-compare-form" class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 mb-8">
+    <label class="block text-sm font-medium text-gray-700 mb-2">政策名称或文号</label>
+    <input
+      type="text"
+      name="content"
+      value="{{ content or '' }}"
+      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
+      placeholder="{{ input_placeholder }}"
+    />
+    <div class="mt-4 flex items-center gap-4">
+      <button type="submit" id="version-compare-submit-btn" class="bg-brand text-white font-bold py-3 px-8 rounded-xl hover:bg-red-700 transition flex items-center gap-2">
+        <i class="fa-solid fa-code-compare"></i>
+        <span>对比版本</span>
+      </button>
+      <span id="version-compare-loading" class="hidden text-gray-500 text-sm">
+        <i class="fa-solid fa-spinner fa-spin mr-1"></i>正在分析版本演化…
+      </span>
+    </div>
+  </form>
+
+  <!-- 对比结果 -->
+  {% if submitted and compare_result %}
+  <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+      <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+        <i class="fa-solid fa-clock-rotate-left text-brand"></i>
+        {{ compare_result.policy_name or '版本演化' }}
+      </h2>
+    </div>
+    <div class="p-6">
+      {% if compare_result.summary %}
+      <p class="text-gray-700 mb-6 leading-relaxed">{{ compare_result.summary }}</p>
+      {% endif %}
+
+      {% if compare_result.versions %}
+      <h3 class="text-sm font-semibold text-gray-600 mb-3 flex items-center gap-2">
+        <i class="fa-solid fa-layer-group"></i>
+        版本列表（共 {{ compare_result.versions|length }} 个版本）
+      </h3>
+      <div class="flex flex-wrap gap-3 mb-6">
+        {% for v in compare_result.versions %}
+        <div class="inline-flex flex-col rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 min-w-[180px]">
+          <span class="font-medium text-slate-800 text-sm">{{ v.label }}</span>
+          {% if v.effective_date %}
+          <span class="text-xs text-slate-500 mt-1"><i class="fa-solid fa-calendar mr-1"></i>{{ v.effective_date }}</span>
+          {% endif %}
+          {% if v.doc_no %}
+          <span class="text-xs text-slate-500 mt-0.5"><i class="fa-solid fa-hashtag mr-1"></i>{{ v.doc_no }}</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if compare_result.changes %}
+      <h3 class="text-sm font-semibold text-gray-600 mb-3 flex items-center gap-2">
+        <i class="fa-solid fa-arrows-spin"></i>
+        主要变化（共 {{ compare_result.changes|length }} 项）
+      </h3>
+      <ul class="space-y-3">
+        {% for item in compare_result.changes %}
+        <li class="flex items-start gap-3 border border-gray-200 rounded-xl p-4 hover:border-slate-300 transition">
+          {% if item.change_type == '新增' %}
+          <span class="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">新增</span>
+          {% elif item.change_type == '删除' %}
+          <span class="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">删除</span>
+          {% else %}
+          <span class="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">修改</span>
+          {% endif %}
+          <div class="flex-1 min-w-0">
+            <span class="text-sm font-medium text-slate-700">{{ item.clause_ref }}</span>
+            <p class="text-sm text-gray-600 mt-1">{{ item.description }}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="text-center py-6 text-gray-500 bg-slate-50 rounded-xl">
+        <i class="fa-solid fa-layer-group text-3xl text-slate-400 mb-2"></i>
+        <p>暂无版本间变化记录，或该政策仅有一个版本。</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  document.getElementById('version-compare-form')?.addEventListener('submit', function() {
+    var btn = document.getElementById('version-compare-submit-btn');
+    var loading = document.getElementById('version-compare-loading');
+    if (btn) btn.disabled = true;
+    if (loading) loading.classList.remove('hidden');
+  });
+</script>
+{% endblock %}

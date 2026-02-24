@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ tool_title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10 pb-36">
+  <!-- 返回与标题 -->
+  <div class="flex items-center gap-3 mb-2">
+    <a href="{{ url_for('index') }}" class="text-gray-500 hover:text-gray-700 flex items-center gap-1">
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>返回首页</span>
+    </a>
+  </div>
+  <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ tool_title }}</h1>
+  <p class="text-gray-500 mb-8">{{ tool_desc }}</p>
+
+  <!-- 使用说明与示例 -->
+  <div class="bg-orange-50 border border-orange-100 rounded-xl p-5 mb-8">
+    <h2 class="text-sm font-semibold text-orange-800 mb-2 flex items-center gap-2">
+      <i class="fa-solid fa-circle-info"></i>
+      使用说明
+    </h2>
+    <p class="text-sm text-orange-700 mb-3">在下方<strong>粘贴待审核材料内容</strong>（如公文、对外答复、公示稿等），系统将基于大模型识别可能存在的<strong>合规风险</strong>（与上位法/政策不一致、金额时限与规定不符、表述歧义等），并给出风险等级与处理建议，供法务或复核参考。</p>
+    <div class="flex flex-wrap gap-2">
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-orange-200 text-orange-700">对外答复稿</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-orange-200 text-orange-700">公示材料</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-orange-200 text-orange-700">政策解读稿</span>
+    </div>
+  </div>
+
+  <!-- 合规检查表单 -->
+  <form method="post" id="compliance-risk-form" class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 mb-8">
+    <label class="block text-sm font-medium text-gray-700 mb-2">待审核材料</label>
+    <textarea
+      name="content"
+      rows="10"
+      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent resize-y text-sm"
+      placeholder="{{ input_placeholder }}"
+    >{{ content or '' }}</textarea>
+    <div class="mt-4 flex items-center gap-4">
+      <button type="submit" id="compliance-risk-submit-btn" class="bg-brand text-white font-bold py-3 px-8 rounded-xl hover:bg-red-700 transition flex items-center gap-2">
+        <i class="fa-solid fa-shield-halved"></i>
+        <span>合规检查</span>
+      </button>
+      <span id="compliance-risk-loading" class="hidden text-gray-500 text-sm">
+        <i class="fa-solid fa-spinner fa-spin mr-1"></i>正在分析合规风险…
+      </span>
+    </div>
+  </form>
+
+  <!-- 合规检查结果 -->
+  {% if submitted and risk_result %}
+  <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+      <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+        <i class="fa-solid fa-triangle-exclamation text-brand"></i>
+        合规风险提示
+      </h2>
+    </div>
+    <div class="p-6">
+      <p class="text-gray-700 mb-6 leading-relaxed">{{ risk_result.summary }}</p>
+
+      {% if risk_result.risks %}
+      <h3 class="text-sm font-semibold text-gray-600 mb-3 flex items-center gap-2">
+        <i class="fa-solid fa-list-ul"></i>
+        风险项（共 {{ risk_result.risks|length }} 条）
+      </h3>
+      <ul class="space-y-4">
+        {% for item in risk_result.risks %}
+        <li class="border border-gray-200 rounded-xl overflow-hidden hover:border-orange-200 transition">
+          <div class="p-4">
+            <div class="flex items-start gap-3">
+              {% if item.level == '高' %}
+              <span class="flex-shrink-0 inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">高</span>
+              {% elif item.level == '低' %}
+              <span class="flex-shrink-0 inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700">低</span>
+              {% else %}
+              <span class="flex-shrink-0 inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">中</span>
+              {% endif %}
+              <div class="flex-1 min-w-0">
+                <p class="text-sm text-gray-700 mb-2">{{ item.description }}</p>
+                <p class="text-sm text-orange-700 bg-orange-50 rounded-lg px-3 py-2">
+                  <i class="fa-solid fa-lightbulb mr-1 text-amber-500"></i>
+                  {{ item.suggestion }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="text-xs text-gray-500 mt-4 pt-4 border-t border-gray-100">以上为 AI 辅助提示，建议结合法务复核后对外使用。</p>
+      {% else %}
+      <div class="text-center py-8 text-green-700 bg-green-50 rounded-xl">
+        <i class="fa-solid fa-circle-check text-3xl mb-2"></i>
+        <p>未发现明显合规风险，建议仍按流程进行人工复核。</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  document.getElementById('compliance-risk-form')?.addEventListener('submit', function() {
+    var btn = document.getElementById('compliance-risk-submit-btn');
+    var loading = document.getElementById('compliance-risk-loading');
+    if (btn) btn.disabled = true;
+    if (loading) loading.classList.remove('hidden');
+  });
+</script>
+{% endblock %}

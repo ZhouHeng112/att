@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}转录处理中{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-bgLight flex items-center justify-center px-4">
+  <div class="max-w-2xl w-full bg-white rounded-2xl shadow-lg border border-gray-100 p-12 text-center">
+    <div class="mb-8">
+      <div class="inline-flex items-center justify-center w-20 h-20 bg-blue-100 rounded-full mb-4">
+        <i class="fa-solid fa-spinner fa-spin text-4xl text-blue-600"></i>
+      </div>
+      <h1 class="text-3xl font-bold text-gray-800 mb-2">正在处理中...</h1>
+      <p class="text-gray-500">您的文件正在后台处理，请稍候</p>
+    </div>
+
+    <!-- 进度条 -->
+    <div class="mb-8">
+      <div class="w-full bg-gray-200 rounded-full h-4 mb-4">
+        <div id="progress-bar" class="bg-brand h-4 rounded-full transition-all duration-300" style="width: 0%;"></div>
+      </div>
+      <p id="status-text" class="text-sm text-gray-600">
+        正在上传文件...
+      </p>
+    </div>
+
+    <div class="text-sm text-gray-400">
+      <p>提示：处理时间取决于文件大小，请保持页面打开</p>
+      <p class="mt-1">约 10 分钟视频 ≈ 1～2 分钟；<strong>30～40 分钟视频约 5 分钟</strong>，请耐心等待</p>
+      <p class="mt-2">任务ID: <span class="font-mono text-xs">{{ task_id }}</span></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const taskId = '{{ task_id }}';
+  let checkInterval;
+  
+  function checkStatus() {
+    fetch(`/api/status/${taskId}`)
+      .then(response => response.json())
+      .then(data => {
+        // 更新进度条
+        const progressBar = document.getElementById('progress-bar');
+        const statusText = document.getElementById('status-text');
+        
+        if (progressBar && data.progress !== undefined) {
+          // 确保进度条平滑更新
+          progressBar.style.width = Math.max(0, Math.min(100, data.progress)) + '%';
+        }
+        
+        if (statusText) {
+          const statusMessages = {
+            'uploading': '正在上传文件...',
+            'processing': '正在处理文件...',
+            'converting': '正在转换音频格式...',
+            'transcribing': '正在转录音频...',
+            'refining': '正在使用语言模型优化结果...'
+          };
+          statusText.textContent = statusMessages[data.status] || '正在处理...';
+        }
+        
+        // 如果完成，跳转
+        if (data.status === 'completed') {
+          clearInterval(checkInterval);
+          // 稍微延迟一下，确保文件已完全写入，并且状态页面已经设置了 session
+          setTimeout(() => {
+            // 先访问 status 页面，让它设置 session，然后跳转
+            window.location.href = '/status';
+          }, 1000);
+        }
+        
+        // 如果失败，显示错误
+        if (data.status === 'failed') {
+          clearInterval(checkInterval);
+          alert('转录失败：' + (data.error || '未知错误'));
+          window.location.href = '/transcribe';
+        }
+      })
+      .catch(error => {
+        console.error('Status check failed:', error);
+      });
+  }
+  
+  // 每2秒检查一次状态
+  checkInterval = setInterval(checkStatus, 2000);
+  
+  // 立即检查一次
+  checkStatus();
+  
+  // 页面卸载时清理
+  window.addEventListener('beforeunload', () => {
+    clearInterval(checkInterval);
+  });
+</script>
+{% endblock %}

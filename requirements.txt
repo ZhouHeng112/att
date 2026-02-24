@@ -1,0 +1,13 @@
+# 政务智能辅助平台 - 依赖（精简版部署用）
+# 安装: pip install -r requirements.txt
+
+# Web
+flask>=2.3
+werkzeug>=2.3
+
+# 语音转录（首次运行会下载 Whisper 模型，约数百 MB）
+faster-whisper>=1.0
+
+# 可选：LLM 修正转录、繁简转换
+openai>=1.0
+zhconv>=0.2

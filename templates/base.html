@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="{{ 'zh-CN' if locale == 'zh' else 'en' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ tr.site_name }}{% endblock %}</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: '#e53935',
+            bgLight: '#fcfcfc'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+
+<body class="text-gray-700 font-sans flex flex-col min-h-screen" style="background:#f5f5fa;">
+
+  <!-- 顶部导航 -->
+  <nav class="bg-gray-50 shadow-sm border-b border-gray-200 sticky top-0 z-50">
+    <div class="w-full px-6">
+      <div class="flex items-center h-16 justify-between">
+        <a href="{{ url_for('index') }}"
+           class="flex items-center text-3xl font-bold text-gray-800">
+          <span class="mr-3 -mt-1"
+                style="background: linear-gradient(135deg,#667eea 0%,#764ba2 25%,#f093fb 50%,#4facfe 75%,#00f2fe 100%);
+                       -webkit-background-clip:text;
+                       -webkit-text-fill-color:transparent;
+                       background-clip:text;
+                       display:inline-block;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none"
+                 xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#667eea"/>
+                  <stop offset="25%" stop-color="#764ba2"/>
+                  <stop offset="50%" stop-color="#f093fb"/>
+                  <stop offset="75%" stop-color="#4facfe"/>
+                  <stop offset="100%" stop-color="#00f2fe"/>
+                </linearGradient>
+              </defs>
+              <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"
+                    fill="url(#logoGradient)" opacity="0.2"/>
+              <path d="M8 12L11 9L13 11L16 8"
+                    stroke="url(#logoGradient)" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M12 8v8M8 12h8"
+                    stroke="url(#logoGradient)" stroke-width="2"
+                    stroke-linecap="round"/>
+            </svg>
+          </span>
+          {{ tr.site_name }}
+        </a>
+        <div class="flex items-center gap-1 text-sm text-gray-600 ml-auto">
+          <a href="{{ url_for('index') }}#product" class="px-3 py-2 rounded hover:bg-gray-100 hover:text-gray-900">{{ tr.nav_product }}</a>
+          <span class="text-gray-300">|</span>
+          <a href="{{ url_for('index') }}#solution" class="px-3 py-2 rounded hover:bg-gray-100 hover:text-gray-900">{{ tr.nav_solution }}</a>
+          <span class="text-gray-300">|</span>
+          <a href="{{ url_for('index') }}#capability" class="px-3 py-2 rounded hover:bg-gray-100 hover:text-gray-900">{{ tr.nav_capability }}</a>
+          <span class="text-gray-300">|</span>
+          <a href="{{ url_for('index') }}#compliance" class="px-3 py-2 rounded hover:bg-gray-100 hover:text-gray-900">{{ tr.nav_compliance }}</a>
+          <span class="text-gray-300">|</span>
+          <a href="{{ url_for('index') }}#about" class="px-3 py-2 rounded hover:bg-gray-100 hover:text-gray-900">{{ tr.nav_about }}</a>
+          <span class="text-gray-300">|</span>
+          <a href="{{ url_for('index') }}#action" class="px-3 py-2 rounded hover:bg-gray-100 hover:text-gray-900">{{ tr.nav_action }}</a>
+          <span class="text-gray-300 ml-2">|</span>
+          <a href="{{ url_for('set_locale', lang='zh') }}" class="px-2 py-1 rounded hover:bg-gray-100 {{ 'font-semibold text-gray-900' if locale == 'zh' else '' }}">{{ tr.lang_zh }}</a>
+          <a href="{{ url_for('set_locale', lang='en') }}" class="px-2 py-1 rounded hover:bg-gray-100 {{ 'font-semibold text-gray-900' if locale == 'en' else '' }}">{{ tr.lang_en }}</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 底纹背景 -->
+  <div class="pattern-bg"
+       style="position:fixed;
+              inset:0;
+              z-index:-1;
+              background-position:center;
+              background-size:100% auto;
+              background-image:url(/static/img/bg/background.svg);">
+  </div>
+
+  <!-- 主体 -->
+  <div class="flex-grow relative">
+    <div class="relative z-10">
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <div class="max-w-4xl mx-auto px-4 pt-4">
+            {% for msg in messages %}
+              <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-2">
+                {{ msg }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+
+  <!-- 页脚 -->
+  <footer class="bg-white border-t border-gray-200 py-8 text-center text-gray-500 text-sm mt-auto">
+    <p>{{ tr.footer_copy }}</p>
+  </footer>
+
+  {% if request.endpoint == 'index' %}
+  <!-- 底部对话输入（仅首页显示：大模型推荐工具并高亮卡片） -->
+  <div id="chat-dialog"
+       class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-50">
+    <div class="max-w-4xl mx-auto px-4 py-4">
+      <div id="chat-reply" class="hidden mb-3 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-gray-700 text-sm">
+        <span class="font-medium text-gray-500">助手：</span><span id="chat-reply-text"></span>
+      </div>
+      <div class="flex items-center gap-3">
+        <input
+          type="text"
+          id="chat-input"
+          placeholder="{{ tr.dialog_placeholder }}"
+          class="flex-1 px-4 py-3 border border-gray-300 rounded-lg
+                 focus:outline-none focus:ring-2 focus:ring-brand"/>
+        <button
+          id="chat-send"
+          class="bg-brand text-white px-6 py-3 rounded-lg
+                 hover:bg-red-700 transition-colors flex items-center gap-2">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>{{ tr.dialog_send }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      var chatInput = document.getElementById('chat-input');
+      var chatSend = document.getElementById('chat-send');
+      if (!chatInput || !chatSend) return;
+
+      function clearCardHighlight() {
+        document.querySelectorAll('[data-tool-key].ring-4.ring-brand').forEach(function(el) {
+          el.classList.remove('ring-4', 'ring-brand', 'shadow-2xl');
+          el.style.border = '';
+          el.style.backgroundColor = '';
+          el.style.transform = '';
+        });
+      }
+
+      function highlightCard(toolKey) {
+        clearCardHighlight();
+        var card = document.querySelector('[data-tool-key="' + toolKey + '"]');
+        if (card) {
+          card.classList.add('ring-4', 'ring-brand', 'shadow-2xl');
+          card.style.border = '3px solid #e53935';
+          card.style.backgroundColor = '#fef2f2';
+          card.style.transform = 'scale(1.02)';
+          card.style.transition = 'all 0.3s ease';
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      function doRecommend() {
+        var msg = (chatInput.value || '').trim();
+        if (!msg) return;
+        chatSend.disabled = true;
+        chatSend.querySelector('span').textContent = '...';
+        fetch('/api/chat/recommend', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg })
+        })
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            var toolKey = data.tool_key || 'transcribe';
+            var reply = data.reply || ('试试「' + (data.tool_name || '视频/音频转文本') + '」吧，点上面高亮的卡片就能用～');
+            var replyEl = document.getElementById('chat-reply');
+            var replyText = document.getElementById('chat-reply-text');
+            if (replyEl && replyText) {
+              replyText.textContent = reply;
+              replyEl.classList.remove('hidden');
+            }
+            highlightCard(toolKey);
+            chatInput.value = '';
+          })
+          .catch(function() {
+            var replyEl = document.getElementById('chat-reply');
+            var replyText = document.getElementById('chat-reply-text');
+            if (replyEl && replyText) {
+              replyText.textContent = '这会儿有点卡，先给您标出「视频/音频转文本」了，点上面卡片就能用～';
+              replyEl.classList.remove('hidden');
+            }
+            highlightCard('transcribe');
+          })
+          .finally(function() {
+            chatSend.disabled = false;
+            chatSend.querySelector('span').textContent = '发送';
+          });
+      }
+
+      chatSend.addEventListener('click', doRecommend);
+      chatInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); doRecommend(); }
+      });
+    })();
+  </script>
+  {% endif %}
+
+</body>
+</html>

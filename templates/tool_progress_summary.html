@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ tool_title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10 pb-36">
+  <!-- 返回与标题 -->
+  <div class="flex items-center gap-3 mb-2">
+    <a href="{{ url_for('index') }}" class="text-gray-500 hover:text-gray-700 flex items-center gap-1">
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>返回首页</span>
+    </a>
+  </div>
+  <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ tool_title }}</h1>
+  <p class="text-gray-500 mb-8">{{ tool_desc }}</p>
+
+  <!-- 使用说明与示例 -->
+  <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-8">
+    <h2 class="text-sm font-semibold text-slate-800 mb-2 flex items-center gap-2">
+      <i class="fa-solid fa-circle-info"></i>
+      使用说明
+    </h2>
+    <p class="text-sm text-slate-700 mb-3">输入<strong>事项编号</strong>或<strong>关键字</strong>，系统将基于大模型模拟汇总与该查询相关的办理事项<strong>进度状态</strong>（已受理、审核中、已办结等）及当前环节，便于掌握办理进展。实际生产需对接业务系统。</p>
+    <div class="flex flex-wrap gap-2">
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700">BL2024001</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700">营业执照变更</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700">许可证申请</span>
+    </div>
+  </div>
+
+  <!-- 查询表单 -->
+  <form method="post" id="progress-summary-form" class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 mb-8">
+    <label class="block text-sm font-medium text-gray-700 mb-2">事项编号或关键字</label>
+    <input
+      type="text"
+      name="content"
+      value="{{ content or '' }}"
+      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
+      placeholder="{{ input_placeholder }}"
+    />
+    <div class="mt-4 flex items-center gap-4">
+      <button type="submit" id="progress-summary-submit-btn" class="bg-brand text-white font-bold py-3 px-8 rounded-xl hover:bg-red-700 transition flex items-center gap-2">
+        <i class="fa-solid fa-magnifying-glass-chart"></i>
+        <span>查询进度</span>
+      </button>
+      <span id="progress-summary-loading" class="hidden text-gray-500 text-sm">
+        <i class="fa-solid fa-spinner fa-spin mr-1"></i>正在查询…
+      </span>
+    </div>
+  </form>
+
+  <!-- 进度汇总结果 -->
+  {% if submitted and progress_result %}
+  <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+      <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+        <i class="fa-solid fa-bars-progress text-brand"></i>
+        进度状态汇总
+      </h2>
+    </div>
+    <div class="p-6">
+      <p class="text-gray-700 mb-6 leading-relaxed">{{ progress_result.summary }}</p>
+
+      {% if progress_result.items %}
+      <h3 class="text-sm font-semibold text-gray-600 mb-3 flex items-center gap-2">
+        <i class="fa-solid fa-list"></i>
+        相关事项（共 {{ progress_result.items|length }} 条）
+      </h3>
+      <ul class="space-y-4">
+        {% for item in progress_result.items %}
+        <li class="border border-gray-200 rounded-xl p-4 hover:border-slate-300 transition">
+          <div class="flex flex-wrap items-center gap-3 mb-2">
+            <span class="font-semibold text-gray-800">{{ item.name }}</span>
+            {% if item.status == '已办结' %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">已办结</span>
+            {% elif item.status == '已退回' %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">已退回</span>
+            {% elif item.status == '审核中' or item.status == '审批中' %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">{{ item.status }}</span>
+            {% else %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-sky-100 text-sky-800">{{ item.status }}</span>
+            {% endif %}
+          </div>
+          {% if item.current_step %}
+          <p class="text-sm text-gray-600 mb-1">当前环节：{{ item.current_step }}</p>
+          {% endif %}
+          {% if item.note %}
+          <p class="text-sm text-slate-500">{{ item.note }}</p>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="text-center py-10 text-gray-500 bg-slate-50 rounded-xl">
+        <i class="fa-solid fa-magnifying-glass text-4xl mb-3 opacity-50"></i>
+        <p>未查到相关办理进度，请核对编号或关键字后重试。实际需对接业务系统。</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  document.getElementById('progress-summary-form')?.addEventListener('submit', function() {
+    var btn = document.getElementById('progress-summary-submit-btn');
+    var loading = document.getElementById('progress-summary-loading');
+    if (btn) btn.disabled = true;
+    if (loading) loading.classList.remove('hidden');
+  });
+</script>
+{% endblock %}

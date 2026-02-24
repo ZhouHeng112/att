@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ tool_title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10 pb-36">
+  <!-- 返回与标题 -->
+  <div class="flex items-center gap-3 mb-2">
+    <a href="{{ url_for('index') }}" class="text-gray-500 hover:text-gray-700 flex items-center gap-1">
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>返回首页</span>
+    </a>
+  </div>
+  <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ tool_title }}</h1>
+  <p class="text-gray-500 mb-8">{{ tool_desc }}</p>
+
+  <!-- 使用说明与示例 -->
+  <div class="bg-sky-50 border border-sky-100 rounded-xl p-5 mb-8">
+    <h2 class="text-sm font-semibold text-sky-800 mb-2 flex items-center gap-2">
+      <i class="fa-solid fa-circle-info"></i>
+      使用说明
+    </h2>
+    <p class="text-sm text-sky-700 mb-3">输入<strong>指标名称</strong>，系统将基于大模型展示该指标的<strong>定义与统计口径</strong>、<strong>计算公式</strong>、<strong>数据来源</strong>及<strong>统计周期</strong>，便于统一理解与填报。</p>
+    <div class="flex flex-wrap gap-2">
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-sky-200 text-sky-700">GDP增速</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-sky-200 text-sky-700">规上企业数</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-sky-200 text-sky-700">固定资产投资</span>
+    </div>
+  </div>
+
+  <!-- 查询表单 -->
+  <form method="post" id="indicator-caliber-form" class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 mb-8">
+    <label class="block text-sm font-medium text-gray-700 mb-2">指标名称</label>
+    <input
+      type="text"
+      name="content"
+      value="{{ content or '' }}"
+      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
+      placeholder="{{ input_placeholder }}"
+    />
+    <div class="mt-4 flex items-center gap-4">
+      <button type="submit" id="indicator-caliber-submit-btn" class="bg-brand text-white font-bold py-3 px-8 rounded-xl hover:bg-red-700 transition flex items-center gap-2">
+        <i class="fa-solid fa-calculator"></i>
+        <span>查询口径</span>
+      </button>
+      <span id="indicator-caliber-loading" class="hidden text-gray-500 text-sm">
+        <i class="fa-solid fa-spinner fa-spin mr-1"></i>正在查询…
+      </span>
+    </div>
+  </form>
+
+  <!-- 口径说明结果 -->
+  {% if submitted and caliber_result %}
+  <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+      <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+        <i class="fa-solid fa-chart-line text-brand"></i>
+        {{ caliber_result.indicator_name or '指标口径' }}
+      </h2>
+    </div>
+    <div class="p-6 space-y-5">
+      <div class="rounded-xl border border-sky-100 bg-sky-50/50 p-4">
+        <h3 class="text-sm font-semibold text-sky-800 mb-2 flex items-center gap-2">
+          <i class="fa-solid fa-book"></i>
+          定义与统计口径
+        </h3>
+        <p class="text-gray-700 text-sm leading-relaxed">{{ caliber_result.definition }}</p>
+      </div>
+
+      <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+        <h3 class="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
+          <i class="fa-solid fa-square-root-variable"></i>
+          计算公式
+        </h3>
+        <p class="text-gray-700 text-sm leading-relaxed font-mono">{{ caliber_result.formula }}</p>
+      </div>
+
+      <div class="flex flex-wrap gap-4">
+        <div class="flex-1 min-w-[200px] rounded-xl border border-gray-200 bg-gray-50 p-4">
+          <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">数据来源</h3>
+          <p class="text-gray-800 text-sm">{{ caliber_result.data_source }}</p>
+        </div>
+        <div class="flex-1 min-w-[200px] rounded-xl border border-gray-200 bg-gray-50 p-4">
+          <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">统计周期</h3>
+          <p class="text-gray-800 text-sm">{{ caliber_result.period }}</p>
+        </div>
+      </div>
+
+      {% if caliber_result.notes %}
+      <div class="rounded-xl border border-amber-100 bg-amber-50/50 p-4">
+        <h3 class="text-sm font-semibold text-amber-800 mb-2 flex items-center gap-2">
+          <i class="fa-solid fa-note-sticky"></i>
+          备注
+        </h3>
+        <p class="text-gray-700 text-sm leading-relaxed">{{ caliber_result.notes }}</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  document.getElementById('indicator-caliber-form')?.addEventListener('submit', function() {
+    var btn = document.getElementById('indicator-caliber-submit-btn');
+    var loading = document.getElementById('indicator-caliber-loading');
+    if (btn) btn.disabled = true;
+    if (loading) loading.classList.remove('hidden');
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}视频/音频转文本{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-16 pb-32 text-center">
+  <h1 class="text-3xl font-bold text-gray-800 mb-4">视频/音频转文本</h1>
+  <p class="text-gray-500 mb-2">选择本地文件，我们会自动提取音频并完成转录。</p>
+  <p class="text-sm text-amber-600 mb-10">约 10 分钟视频 ≈ 1～2 分钟；30～40 分钟视频约 5 分钟，请保持页面打开。</p>
+
+  <form id="transcribe-form" action="{{ url_for('transcribe_view') }}" method="post" enctype="multipart/form-data" class="bg-white p-10 rounded-2xl shadow-lg border border-gray-100">
+    <div class="flex flex-col items-center justify-center w-full mb-6">
+      <label for="dropzone-file" class="flex flex-col items-center justify-center w-full h-64 border-2 border-brand border-dashed rounded-lg cursor-pointer bg-red-50 hover:bg-red-100 transition">
+        <div class="flex flex-col items-center justify-center pt-5 pb-6">
+          <i class="fa-solid fa-cloud-arrow-up text-5xl text-brand mb-4"></i>
+          <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">点击上传</span> 或拖拽文件到这里</p>
+          <p class="text-xs text-gray-500">支持视频/音频：mp4, mov, avi, mkv, flv, mp3, wav, m4a, flac</p>
+        </div>
+        <input id="dropzone-file" type="file" name="file" class="hidden" accept=".mp4,.mov,.avi,.mkv,.flv,.mp3,.wav,.m4a,.flac" required />
+      </label>
+    </div>
+
+    <div id="file-info" class="text-left text-sm text-gray-600 mb-6 hidden">
+      <p class="font-bold mb-2">已选择的文件：</p>
+      <p id="file-name" class="text-gray-700"></p>
+    </div>
+
+    <button id="submit-btn" type="submit" class="bg-brand text-white text-xl font-bold py-4 px-12 rounded-xl shadow-lg hover:bg-red-700 hover:scale-105 transition transform w-full md:w-auto">
+      开始转录 <i class="fa-solid fa-arrow-right ml-2"></i>
+    </button>
+  </form>
+
+  {% if result %}
+    <div class="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- 左侧：转录结果 -->
+      <div class="text-left bg-white p-8 rounded-2xl shadow-lg border border-gray-100">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-2xl font-bold text-gray-800">转录结果</h2>
+          {% if original_filename %}
+            <span class="text-sm text-gray-500">源文件：{{ original_filename }}</span>
+          {% endif %}
+        </div>
+
+        <p class="text-sm text-gray-500 mb-4">检测语言：{{ result.detected_language or result["detected_language"] }}</p>
+
+        <div class="mb-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-2">完整文本</h3>
+          <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 text-gray-700 whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto">
+            {{ result.full_text or result["full_text"] }}
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-lg font-semibold text-gray-800 mb-2">分段详情（含时间戳）</h3>
+          <div class="space-y-2 max-h-96 overflow-y-auto">
+            {% for seg in result.segments or result["segments"] %}
+              <div class="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
+                <div class="text-sm text-gray-500 mb-1">[{{ '%.2f'|format(seg.start or seg['start']) }}s - {{ '%.2f'|format(seg.end or seg['end']) }}s]</div>
+                <div class="text-gray-800">{{ seg.text or seg['text'] }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：视频播放器 -->
+      {% if video_url %}
+      <div class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-2xl font-bold text-gray-800">原视频</h2>
+        </div>
+        
+        <div id="video-container" class="relative">
+          <!-- 视频预览/播放按钮 -->
+          <div id="video-placeholder" class="w-full aspect-video bg-gray-900 rounded-lg flex items-center justify-center cursor-pointer hover:bg-gray-800 transition" onclick="playVideo()">
+            <div class="text-center text-white">
+              <i class="fa-solid fa-play-circle text-6xl mb-4"></i>
+              <p class="text-lg font-semibold">点击播放视频</p>
+            </div>
+          </div>
+          
+          <!-- 视频播放器（初始隐藏） -->
+          <video id="video-player" class="w-full rounded-lg hidden" controls preload="metadata">
+            <source src="{{ video_url }}" type="video/mp4">
+            <source src="{{ video_url }}" type="video/quicktime">
+            <source src="{{ video_url }}" type="video/x-msvideo">
+            <source src="{{ video_url }}" type="video/x-matroska">
+            您的浏览器不支持视频播放。
+          </video>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+<script>
+  // 确保在 DOM 加载完成后执行
+  document.addEventListener('DOMContentLoaded', function() {
+    const input = document.getElementById('dropzone-file');
+    const info = document.getElementById('file-info');
+    const nameEl = document.getElementById('file-name');
+    const form = document.getElementById('transcribe-form');
+    const submitBtn = document.getElementById('submit-btn');
+    
+    if (!input || !info || !nameEl) {
+      console.error('Required elements not found:', {
+        input: !!input,
+        info: !!info,
+        nameEl: !!nameEl
+      });
+      return;
+    }
+    
+    // 文件选择事件
+    input.addEventListener('change', function(e) {
+      console.log('File input changed, files:', this.files.length);
+      if (this.files && this.files.length > 0) {
+        const file = this.files[0];
+        const fileSizeMB = (file.size / 1024 / 1024).toFixed(2);
+        console.log('Selected file:', file.name, 'Size:', fileSizeMB, 'MB');
+        info.classList.remove('hidden');
+        nameEl.textContent = file.name + ' (' + fileSizeMB + ' MB)';
+      } else {
+        console.log('No file selected');
+        info.classList.add('hidden');
+        nameEl.textContent = '';
+      }
+    });
+    
+    // 表单提交事件
+    form.addEventListener('submit', (e) => {
+      // 检查是否选择了文件
+      if (input.files.length === 0) {
+        e.preventDefault();
+        alert('请先选择要上传的文件');
+        return;
+      }
+      
+      // 禁用按钮，显示加载状态（但立即跳转，不等待）
+      submitBtn.disabled = true;
+      submitBtn.classList.add('opacity-60', 'cursor-not-allowed', 'scale-100');
+      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>正在提交...';
+      
+      // 不阻止表单提交，让服务器处理并跳转到状态页面
+      // 表单会正常提交，服务器会立即返回并跳转到状态页面
+    }); // 结束 form.addEventListener
+    
+    // 视频播放功能
+    window.playVideo = function() {
+      const placeholder = document.getElementById('video-placeholder');
+      const player = document.getElementById('video-player');
+      
+      if (placeholder && player) {
+        placeholder.classList.add('hidden');
+        player.classList.remove('hidden');
+        player.play();
+      }
+    };
+  }); // 结束 DOMContentLoaded
+</script>
+{% endblock %}
+
+
+

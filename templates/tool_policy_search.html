@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{{ tool_title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10 pb-36">
+  <!-- 返回与标题 -->
+  <div class="flex items-center gap-3 mb-2">
+    <a href="{{ url_for('index') }}" class="text-gray-500 hover:text-gray-700 flex items-center gap-1">
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>返回首页</span>
+    </a>
+  </div>
+  <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ tool_title }}</h1>
+  <p class="text-gray-500 mb-8">{{ tool_desc }}</p>
+
+  <!-- 检索说明与示例 -->
+  <div class="bg-blue-50 border border-blue-100 rounded-xl p-5 mb-8">
+    <h2 class="text-sm font-semibold text-blue-800 mb-2 flex items-center gap-2">
+      <i class="fa-solid fa-circle-info"></i>
+      使用说明
+    </h2>
+    <p class="text-sm text-blue-700 mb-3">输入政策关键词或自然语言问题，系统将基于大模型为您匹配相关政策文件。支持例如：</p>
+    <div class="flex flex-wrap gap-2">
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-blue-200 text-blue-700">企业纾困补贴申请条件</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-blue-200 text-blue-700">高新技术企业认定标准</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-blue-200 text-blue-700">营商环境优化措施</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-blue-200 text-blue-700">中小企业扶持政策</span>
+    </div>
+  </div>
+
+  <!-- 检索表单 -->
+  <form method="post" id="policy-search-form" class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 mb-8">
+    <label class="block text-sm font-medium text-gray-700 mb-2">检索内容</label>
+    <textarea
+      name="content"
+      rows="4"
+      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent resize-none"
+      placeholder="{{ input_placeholder }}"
+    >{{ content or '' }}</textarea>
+    <div class="mt-4 flex items-center gap-4">
+      <button type="submit" id="policy-submit-btn" class="bg-brand text-white font-bold py-3 px-8 rounded-xl hover:bg-red-700 transition flex items-center gap-2">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <span>智能检索</span>
+      </button>
+      <span id="policy-loading" class="hidden text-gray-500 text-sm">
+        <i class="fa-solid fa-spinner fa-spin mr-1"></i>正在检索政策…
+      </span>
+    </div>
+  </form>
+
+  <!-- 检索结果 -->
+  {% if submitted %}
+  <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+      <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+        <i class="fa-solid fa-file-lines text-brand"></i>
+        检索结果
+      </h2>
+      {% if result_list %}
+      <span class="text-sm text-gray-500">共找到 <strong class="text-gray-700">{{ result_list|length }}</strong> 条相关政策</span>
+      {% endif %}
+    </div>
+    <div class="p-6">
+      {% if result_list %}
+      <ul class="space-y-6">
+        {% for item in result_list %}
+        <li class="border border-gray-200 rounded-xl overflow-hidden hover:border-brand/30 transition">
+          <div class="p-5 pb-3">
+            <div class="flex items-start gap-3">
+              <span class="flex-shrink-0 w-8 h-8 rounded-lg bg-brand/10 text-brand flex items-center justify-center font-bold text-sm">{{ loop.index }}</span>
+              <div class="flex-1 min-w-0">
+                <h3 class="font-semibold text-gray-800 mb-1">{{ item.title }}</h3>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 mb-3">
+                  <span><i class="fa-solid fa-hashtag mr-1"></i>{{ item.doc_no }}</span>
+                  <span><i class="fa-solid fa-building mr-1"></i>{{ item.source }}</span>
+                </div>
+                <p class="text-gray-500 text-xs mb-3">{{ item.excerpt }}</p>
+                <div class="mt-3 pt-3 border-t border-gray-100">
+                  <p class="text-xs font-medium text-gray-500 mb-2">完整版内容</p>
+                  <div class="bg-gray-50 rounded-lg p-4 text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{{ item.full_content or item.excerpt }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="text-center py-10 text-gray-500">
+        <i class="fa-solid fa-search text-4xl mb-3 opacity-50"></i>
+        <p>未找到相关政策，请尝试更换关键词或更具体的描述。</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  document.getElementById('policy-search-form')?.addEventListener('submit', function() {
+    var btn = document.getElementById('policy-submit-btn');
+    var loading = document.getElementById('policy-loading');
+    if (btn) btn.disabled = true;
+    if (loading) loading.classList.remove('hidden');
+  });
+</script>
+{% endblock %}

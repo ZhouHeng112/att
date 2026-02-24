@@ -1,0 +1,15 @@
+# 打包精简版时请排除以下目录，避免压缩包过大
+venv/
+uploads/
+cache_audio/
+temp_results/
+__pycache__/
+*.pyc
+*.mp4
+*.mov
+*.wav
+.env
+.env.local
+*.log
+.DS_Store
+*.zip

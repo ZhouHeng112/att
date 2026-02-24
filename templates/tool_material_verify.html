@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ tool_title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10 pb-36">
+  <!-- 返回与标题 -->
+  <div class="flex items-center gap-3 mb-2">
+    <a href="{{ url_for('index') }}" class="text-gray-500 hover:text-gray-700 flex items-center gap-1">
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>返回首页</span>
+    </a>
+  </div>
+  <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ tool_title }}</h1>
+  <p class="text-gray-500 mb-8">{{ tool_desc }}</p>
+
+  <!-- 使用说明与示例 -->
+  <div class="bg-lime-50 border border-lime-100 rounded-xl p-5 mb-8">
+    <h2 class="text-sm font-semibold text-lime-800 mb-2 flex items-center gap-2">
+      <i class="fa-solid fa-circle-info"></i>
+      使用说明
+    </h2>
+    <p class="text-sm text-lime-700 mb-3">在下方输入<strong>事项名称</strong>及<strong>您已准备的材料清单</strong>（可逐条列出），系统将基于大模型校验材料是否齐全合规，并提示<strong>已具备</strong>、<strong>待补充</strong>及<strong>格式要求</strong>。</p>
+    <div class="flex flex-wrap gap-2">
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-lime-200 text-lime-700">营业执照变更 + 已备材料列表</span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white border border-lime-200 text-lime-700">许可证申请 材料：申请表、身份证…</span>
+    </div>
+  </div>
+
+  <!-- 校验表单 -->
+  <form method="post" id="material-verify-form" class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 mb-8">
+    <label class="block text-sm font-medium text-gray-700 mb-2">事项名称及已准备材料清单</label>
+    <textarea
+      name="content"
+      rows="6"
+      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent resize-y text-sm"
+      placeholder="{{ input_placeholder }}"
+    >{{ content or '' }}</textarea>
+    <div class="mt-4 flex items-center gap-4">
+      <button type="submit" id="material-verify-submit-btn" class="bg-brand text-white font-bold py-3 px-8 rounded-xl hover:bg-red-700 transition flex items-center gap-2">
+        <i class="fa-solid fa-clipboard-check"></i>
+        <span>校验材料</span>
+      </button>
+      <span id="material-verify-loading" class="hidden text-gray-500 text-sm">
+        <i class="fa-solid fa-spinner fa-spin mr-1"></i>正在校验…
+      </span>
+    </div>
+  </form>
+
+  <!-- 校验结果 -->
+  {% if submitted and verify_result %}
+  <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+      <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+        <i class="fa-solid fa-list-check text-brand"></i>
+        材料校验结果
+      </h2>
+    </div>
+    <div class="p-6">
+      <p class="text-gray-700 mb-6 leading-relaxed">{{ verify_result.summary }}</p>
+
+      {% if verify_result.has_list %}
+      <div class="mb-6 rounded-xl border border-green-200 bg-green-50 p-4">
+        <h3 class="text-sm font-semibold text-green-800 mb-2 flex items-center gap-2">
+          <i class="fa-solid fa-circle-check"></i>
+          已具备（{{ verify_result.has_list|length }} 项）
+        </h3>
+        <ul class="space-y-1.5 text-sm text-green-800">
+          {% for item in verify_result.has_list %}
+          <li class="flex items-center gap-2">
+            <i class="fa-solid fa-check text-green-600"></i>
+            {{ item }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      {% if verify_result.missing_list %}
+      <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <h3 class="text-sm font-semibold text-amber-800 mb-2 flex items-center gap-2">
+          <i class="fa-solid fa-circle-xmark"></i>
+          待补充（{{ verify_result.missing_list|length }} 项）
+        </h3>
+        <ul class="space-y-3 text-sm">
+          {% for item in verify_result.missing_list %}
+          <li class="flex items-start gap-2">
+            <i class="fa-solid fa-arrow-right text-amber-600 mt-0.5 flex-shrink-0"></i>
+            <span class="text-amber-800 font-medium">{{ item.name }}</span>
+            {% if item.note %}
+            <span class="text-amber-700">（{{ item.note }}）</span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% else %}
+      <div class="mb-6 rounded-xl border border-green-200 bg-green-50 p-4 text-green-800 text-sm">
+        <i class="fa-solid fa-check-double mr-2"></i>
+        暂无待补充项，材料清单已齐备。
+      </div>
+      {% endif %}
+
+      {% if verify_result.format_notes %}
+      <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+        <h3 class="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
+          <i class="fa-solid fa-file-lines"></i>
+          格式与模板要求
+        </h3>
+        <p class="text-sm text-gray-700 leading-relaxed">{{ verify_result.format_notes }}</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  document.getElementById('material-verify-form')?.addEventListener('submit', function() {
+    var btn = document.getElementById('material-verify-submit-btn');
+    var loading = document.getElementById('material-verify-loading');
+    if (btn) btn.disabled = true;
+    if (loading) loading.classList.remove('hidden');
+  });
+</script>
+{% endblock %}
